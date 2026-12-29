@@ -5,6 +5,7 @@ config:
 ---
 graph TD;
 	__start__([<p>__start__</p>]):::first
+	guard(guard)
 	intake(intake)
 	ask_user(ask_user)
 	triage(triage)
@@ -15,9 +16,11 @@ graph TD;
 	reviewer(reviewer)
 	report_writer(report_writer)
 	__end__([<p>__end__</p>]):::last
-	__start__ --> intake;
+	__start__ --> guard;
 	ask_user --> intake;
 	classifier --> health_info;
+	guard -.-> __end__;
+	guard -.-> intake;
 	health_info -.-> medication;
 	health_info -.-> reviewer;
 	intake -.-> ask_user;

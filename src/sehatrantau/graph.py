@@ -1,9 +1,13 @@
 """Graf LangGraph SehatRantau (Guide §5, §8.2)."""
 from langgraph.graph import END, START, StateGraph
 
-from sehatrantau.agents import classifier, health_info, intake, medication, nodes, reviewer, triage
+from sehatrantau.agents import classifier, guard, health_info, intake, medication, nodes, reviewer, triage
 from sehatrantau.settings import MAX_FOLLOWUP, MAX_REVISION
 from sehatrantau.state import SehatState
+
+
+def after_guard(s):
+    return END if s.get("di_luar_topik") else "intake"
 
 
 def after_intake(s):
@@ -26,6 +30,7 @@ def after_review(s):
 
 def build_graph(checkpointer=None):
     b = StateGraph(SehatState)
+    b.add_node("guard", guard.run)
     b.add_node("intake", intake.run)
     b.add_node("ask_user", nodes.ask_user)
     b.add_node("triage", triage.run)
@@ -36,7 +41,8 @@ def build_graph(checkpointer=None):
     b.add_node("reviewer", reviewer.run)
     b.add_node("report_writer", nodes.report_writer)
 
-    b.add_edge(START, "intake")
+    b.add_edge(START, "guard")
+    b.add_conditional_edges("guard", after_guard, ["intake", END])
     b.add_conditional_edges("intake", after_intake, ["ask_user", "triage"])
     b.add_edge("ask_user", "intake")
     b.add_conditional_edges("triage", after_triage, ["emergency_response", "classifier"])

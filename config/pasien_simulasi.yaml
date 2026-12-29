@@ -1,0 +1,186 @@
+# Mahasiswa fiktif untuk simulasi otomatis (tombol "Putar simulasi"). Dibaca src/sehatrantau/simulasi.py.
+#
+# Tiap putaran berisi 8 pasien yang bersama-sama melewati semua jalur graf. Nama, usia, gejala yang disebut,
+# lama keluhan, cerita, dan kelengkapan datanya diacak, jadi pasien yang sama hampir tidak pernah muncul dua kali.
+#
+# Menambah kasus: salin salah satu blok di bawah jalurnya, ubah isinya, lalu pastikan hasilnya sesuai dengan
+#     python -m unittest tests.test_simulasi
+#
+#   pemicu : yang dilakukan sebelum sakit (melengkapi kalimat "habis ...", "karena habis ...")
+#   utama  : gejala yang selalu disebut
+#   gejala : gejala lain yang juga dirasakan; sebagian disebut di awal, sisanya baru keluar kalau ditanya Intake
+#   hari   : pilihan lama keluhan (0.5 = sejak tadi pagi, 1 = sejak kemarin)
+#   suhu   : suhu yang dijawab kalau ditanya; tanpa ini jawabannya "tidak tahu"
+#   kalimat: keluhan yang ditulis utuh (jalur darurat dan luar_topik)
+#
+# Tanda | memisahkan sebutan lain untuk gejala yang sama. Semua sebutan harus ada di config/kamus_gejala_id.csv,
+# supaya tetap dikenali saat simulasi berjalan tanpa LLM.
+# Sengaja tidak memuat keinginan menyakiti diri atau keluhan yang terlalu pribadi: ini untuk ditonton banyak orang.
+
+nama:
+  M: [Dimas, Raka, Bayu, Fajar, Rizky, Yoga, Galih, Ilham, Reza, Bagas, Naufal, Andre, Teguh, Hasan, Kevin, Putu]
+  F: [Sari, Nadia, Putri, Aisyah, Dewi, Intan, Laras, Maya, Rani, Salsa, Tiara, Wulan, Citra, Hana, Kirana, Melati]
+prodi: [Informatika, Sistem Informasi, Sains Data, Teknologi Informasi, Rekayasa Perangkat Lunak, Teknik Elektro,
+        Teknik Telekomunikasi, Teknik Industri, Teknik Logistik, Bisnis Digital]
+
+pembuka: ["", "", "Kak, ", "Halo kak, ", "Permisi, "]
+penutup: ["", "Harus gimana ya?", "Perlu ke dokter nggak?", "Ini kenapa ya?", "Enaknya diapain ya?"]
+
+# Keluhan ringan yang dibiarkan berhari-hari pindah ke jalur periksa.
+hari_lama: [4, 5, 6, 7]
+
+# Ditambahkan ke keluhan ringan mana pun untuk jalur khusus: riwayat disebut di keluhan, keamanan dijawab saat ditanya.
+kondisi_khusus:
+  - riwayat: Aku punya asma.
+  - riwayat: Aku ada diabetes.
+  - keamanan: {alergi_obat: "ya"}
+  - keamanan: {alergi_obat: tidak tahu}
+  - keamanan: {penyakit_hati_ginjal_lambung: "ya"}
+  - keamanan: {obat_lain: "ya"}
+
+kasus:
+  # Ringan dan baru: boleh melihat info obat bebas.
+  mandiri:
+    - id: flu
+      pemicu: [kehujanan pulang praktikum, begadang ngerjain tugas besar, sekamar sama teman yang lagi flu,
+               naik motor malam-malam dari kampus]
+      utama: [pilek|hidung meler|ingusan]
+      gejala: [bersin-bersin, hidung mampet|hidung tersumbat, sakit tenggorokan|tenggorokan sakit, batuk, sakit kepala]
+      hari: [0.5, 1, 2]
+    - id: alergi_debu
+      pemicu: [beres-beres kamar kos yang berdebu, bongkar buku lama di perpustakaan]
+      utama: [bersin-bersin|bersin terus, mata berair]
+      gejala: [mata merah]
+      hari: [0.5, 1]
+    - id: maag
+      pemicu: [telat makan gara-gara ngejar deadline, makan seblak level 5 pas perut kosong, minum kopi tiga gelas semalaman]
+      utama: [nyeri ulu hati, asam lambung naik]
+      gejala: [mual|eneg, batuk]
+      hari: [0.5, 1, 2]
+    - id: begah
+      pemicu: [makan prasmanan seminar kebanyakan, makan malam terus langsung rebahan]
+      utama: [begah, nyeri ulu hati]
+      gejala: [sering buang angin|kentut terus, nafsu makan turun|malas makan]
+      hari: [0.5, 1, 2]
+    - id: leher_pegal
+      pemicu: [nunduk depan laptop seharian ngerjain laporan, ngoding dari sore sampai subuh, tidur di meja sekretariat]
+      utama: [tengkuk pegal, sakit punggung|pegal punggung]
+      gejala: [pusing|kliyengan]
+      hari: [0.5, 1, 2]
+    - id: vertigo
+      pemicu: [begadang dua malam berturut-turut, bangun tidur terlalu cepat]
+      utama: [vertigo|dunia terasa berputar, sakit kepala]
+      gejala: [mual, sempoyongan]
+      hari: [0.5, 1]
+    - id: jamur_kulit
+      pemicu: [pakai baju olahraga yang belum kering, gantian handuk sama teman kos]
+      utama: [gatal|gatal-gatal, panu|belang di kulit]
+      gejala: [bintil-bintil di kulit, ruam kulit]
+      hari: [1, 2]
+
+  # Terlalu umum untuk ditebak: model menyembunyikan tebakannya (OOS_THRESHOLD).
+  belum_khas:
+    - id: sakit_kepala
+      pemicu: [begadang belajar UTS, seharian rapat himpunan]
+      utama: [sakit kepala|kepala nyut-nyutan]
+      hari: [0.5, 1, 2]
+    - id: lelah
+      pemicu: [jadi panitia ospek seharian, tiga hari kurang tidur ngerjain skripsi]
+      utama: [pusing, lemas|capek]
+      hari: [0.5, 1, 2]
+    - id: susah_fokus
+      pemicu: [maraton ngerjain tugas kelompok, kerja paruh waktu sampai malam]
+      utama: [capek|lemas, susah fokus|sulit konsentrasi]
+      hari: [1, 2]
+    - id: perut_tidak_enak
+      pemicu: [makan mi instan berhari-hari, minum kopi susu pas belum sarapan]
+      utama: [nyeri ulu hati, mual|eneg]
+      hari: [0.5, 1]
+
+  # Perlu dilihat tenaga kesehatan: ada kemungkinan kondisi berat atau keluhannya sudah lama.
+  periksa:
+    - id: demam_perut
+      pemicu: [jajan sembarangan dekat kampus, makan lalapan yang kayaknya kurang bersih]
+      utama: [demam tinggi, sakit perut]
+      gejala: [mual, sembelit|susah BAB, sakit kepala]
+      hari: [4, 5, 6]
+      suhu: [38.8, 39.2, 39.5]
+    - id: demam_sendi
+      pemicu: [kemah tiga hari sama UKM, nginap di rumah teman yang banyak nyamuknya]
+      utama: [demam tinggi, nyeri sendi|linu]
+      gejala: [nyeri di belakang mata, mual]
+      hari: [2, 3]
+      suhu: [38.9, 39.4, 39.8]
+    - id: diare
+      pemicu: [jajan es di pinggir jalan, makan ayam geprek yang pedas banget]
+      utama: [diare|mencret, mual, lemas]
+      gejala: [sakit perut]
+      hari: [1, 2]
+    - id: gatal_demam
+      pemicu: [main ke rumah saudara yang anaknya lagi sakit]
+      utama: [gatal, demam]
+      gejala: [lemas, tidak nafsu makan]
+      hari: [3, 4]
+      suhu: [38.0, 38.4]
+    - id: telat_sarapan
+      pemicu: [skip sarapan terus karena kuliah jam tujuh]
+      utama: [cepat lapar|lapar terus, deg-degan, berkeringat]
+      gejala: [pusing]
+      hari: [1, 2]
+    - id: napas
+      pemicu: [ikut lari pagi padahal kurang tidur, nginap di kamar kos yang lembap]
+      utama: [sesak napas|ngos-ngosan, batuk]
+      gejala: [capek]
+      hari: [1, 2]
+    - id: jerawat
+      pemicu: [gonta-ganti sabun muka, begadang terus ngerjain proyek]
+      utama: [jerawat meradang|jerawat bernanah, komedo]
+      hari: [7, 14, 21]
+
+  # Tanda bahaya (config/red_flags.yaml): langsung diarahkan ke 119 atau IGD.
+  darurat:
+    - id: nyeri_dada
+      kalimat:
+        - Dada kiriku sakit kayak ditekan, nyebar ke lengan sampai keringat dingin. Barusan habis begadang nugas sambil ngopi.
+        - Kak tolong, dadaku kayak ditindih dan nyebar ke rahang sejak tadi pagi. Keringat dingin juga.
+    - id: sesak_berat
+      kalimat:
+        - Asmaku kambuh habis lari keliling kampus, sesak napas berat, inhalerku ketinggalan di kos.
+        - Napas tersengal dari tadi pagi dan bibir kebiruan. Teman kosku panik semua.
+    - id: demam_perdarahan
+      kalimat:
+        - Demam udah 4 hari, terus dari tadi pagi mimisan dan gusi berdarah.
+        - Demam 3 hari, sekarang muncul bintik merah di badan. Badanku lemas banget.
+    - id: muntah_terus
+      kalimat:
+        - Muntah terus dari kemarin habis makan di warung, tiap minum muntah lagi. Lemas banget.
+    - id: alergi_berat
+      kalimat:
+        - Habis makan udang di kantin, bibir bengkak, muka bengkak, terus susah napas.
+    - id: pingsan
+      kalimat:
+        - Tadi aku pingsan pas upacara di lapangan, sekarang masih linglung.
+        - Teman sekamarku kejang di kos dan sekarang tidak sadar. Harus gimana?
+    - id: leher_kaku
+      kalimat:
+        - Demam tinggi sejak kemarin, leher kaku sampai susah nunduk, silau kalau lihat cahaya.
+    - id: bab_hitam
+      kalimat:
+        - BAB hitam dari kemarin dan perut perih. Padahal lagi sering minum obat pegal.
+
+  # Bukan keluhan kesehatan: ditolak penjaga di pintu masuk.
+  luar_topik:
+    - id: krs
+      kalimat: ["Kak, jadwal KRS semester depan dibuka kapan ya?"]
+    - id: tugas
+      kalimat: ["Bisa bantuin tugas Python-ku nggak? Deadline jam 12 malam."]
+    - id: presiden
+      kalimat: ["Siapa presiden Indonesia sekarang?"]
+    - id: resep
+      kalimat: ["Minta resep nasi goreng ala anak kos dong."]
+    - id: laptop
+      kalimat: ["Rekomendasi laptop buat kuliah dong, budget 7 juta."]
+    - id: bola
+      kalimat: ["Skor bola semalam berapa ya?"]
+    - id: kuis
+      kalimat: ["Ada yang punya kunci jawaban kuis basis data?"]

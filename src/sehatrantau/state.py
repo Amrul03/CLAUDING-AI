@@ -5,12 +5,14 @@ from typing import Annotated, TypedDict
 
 class SehatState(TypedDict, total=False):
     user_message: str
+    di_luar_topik: bool           # True bila guard menolak pesan karena bukan tentang kesehatan
     user_answers: dict
     followup_count: int
     profile: dict                 # {"usia": 20, "jenis_kelamin": "F", "durasi_hari": 3, "suhu": 38.2, "kelompok_risiko": False}
     evidences: list[str]          # kode DDXPlus, mis. ["E_91", "E_201"]
     free_symptoms: list[str]      # gejala dalam kata-kata pengguna
     missing_info: list[str]
+    pilihan_gejala: list[str]     # gejala yang ditawarkan saat missing_info memuat "gejala_lain"
     red_flags: list[str]
     is_emergency: bool
     top3: list[dict]              # [{"penyakit": "URTI", "p": 0.41, "severity": 4}, ...]
@@ -18,6 +20,7 @@ class SehatState(TypedDict, total=False):
     out_of_scope: bool
     oos_alasan: str               # model_belum_ada | tanpa_gejala_cocok | kata_kunci | keyakinan_rendah | ""
     health_info: str
+    info_gagal: bool              # True bila penjelasan pedoman tidak berhasil dibuat (LLM/vector store bermasalah)
     citations: list[dict]
     allow_selfcare: bool
     safety_answers: dict          # jawaban 4 pertanyaan keamanan obat

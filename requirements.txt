@@ -15,3 +15,6 @@ scikit-learn
 joblib
 pyyaml
 python-dotenv
+starlette
+uvicorn
+markdown-it-py

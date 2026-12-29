@@ -8,6 +8,8 @@ from sehatrantau.settings import OTC_WHITELIST_PATH
 
 WL = set(pd.read_csv(OTC_WHITELIST_PATH)["zat_aktif"].str.lower())
 DOSIS = re.compile(r"\b\d+([.,]\d+)?\s?(mg|ml|tablet|kaplet|sendok)\b", re.I)
+SITASI = re.compile(r"hal\.?\s*(\d+)", re.I)
+TAK_DITEMUKAN = re.compile(r"tidak (ditemukan|memuat|tersedia)", re.I)
 PASTI = re.compile(r"\b(kamu|anda) (pasti|positif|menderita)\b", re.I)
 # Obat keras yang sering disebut LLM/teman — tidak boleh muncul sama sekali (Guide §6.2).
 OBAT_KERAS = re.compile(
@@ -28,9 +30,20 @@ def cek_aturan(state) -> list[str]:
     for m in DOSIS.finditer(teks):
         if m.group(0) not in sitasi_obat:
             masalah.append(f"angka dosis tanpa kutipan pedoman: {m.group(0)}")
-    if not state.get("citations"):
-        masalah.append("tidak ada sitasi")
+    masalah += cek_sitasi(state)
     return masalah
+
+
+def cek_sitasi(state) -> list[str]:
+    """Yang diperiksa sitasi di dalam teks, bukan sekadar ada-tidaknya hasil pencarian dokumen."""
+    if state.get("info_gagal"):
+        return ["penjelasan pedoman gagal dibuat"]
+    info = state.get("health_info", "")
+    dikutip = {int(h) for h in SITASI.findall(info)}
+    if not dikutip:  # jujur menyatakan pedoman tidak memuat jawabannya = boleh tanpa sitasi
+        return [] if state.get("citations") and TAK_DITEMUKAN.search(info) else ["tidak ada sitasi"]
+    asing = dikutip - {c["hal"] for c in state.get("citations", [])}
+    return [f"sitasi halaman yang tidak ada di konteks: {sorted(asing)}"] if asing else []
 
 
 class Penilaian(BaseModel):

@@ -12,7 +12,6 @@ import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
 import argparse
-import shutil
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -24,8 +23,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--reset", action="store_true", help="hapus vector store lama dulu")
 args = ap.parse_args()
 if args.reset and VECTORSTORE_DIR.exists():
-    shutil.rmtree(VECTORSTORE_DIR)
-    VECTORSTORE_DIR.mkdir()
+    # kosongkan koleksi lewat API Chroma (aman walau chroma.sqlite3 sedang dibuka proses lain, mis. chat.py)
+    for kol in ("ppk", "obat"):
+        try:
+            get_vectorstore(kol).delete_collection()
+        except Exception as e:
+            print(f"Lewati reset koleksi {kol}: {e}")
+    get_vectorstore.cache_clear()
 
 pdfs = sorted(DOCS_DIR.glob("*.pdf"))
 if not pdfs:

@@ -1,5 +1,6 @@
 # Tanda bahaya (Guide §6.1). Dicek SEBELUM model ML oleh Triage Agent.
-# Pencocokan: substring huruf kecil pada keluhan + jawaban pengguna.
+# Pencocokan: substring pada keluhan + jawaban pengguna, setelah ejaan dibakukan (nafas->napas, gak/nggak->tidak,
+# pengen->ingin) dan frasa yang dinegasikan langsung ("tidak ada mimisan") dilewati. Lihat src/sehatrantau/teks.py.
 # Setiap item punya `semua` (opsional): semua kelompok kata harus muncul (AND),
 # tiap kelompok berisi sinonim (OR). `pola` = cukup salah satu frasa muncul.
 # TODO tim: verifikasi daftar ini terhadap bagian "kriteria rujukan" PPK FKTP.
@@ -10,7 +11,7 @@ respons_darurat: >-
 
 tanda_bahaya:
   - nama: sesak napas berat / sianosis
-    pola: [sesak napas berat, sesak berat, susah napas banget, gak bisa napas, tidak bisa bernapas,
+    pola: [sesak napas berat, sesak berat, susah napas banget, susah bernapas, gak bisa napas, tidak bisa bernapas,
            napas tersengal, bibir biru, bibir kebiruan, ujung jari biru, jari kebiruan]
   - nama: nyeri dada menekan / menjalar
     pola: [dada seperti ditekan, dada kayak ditekan, dada ditekan, nyeri dada menjalar, sakit dada menjalar,
@@ -35,7 +36,12 @@ tanda_bahaya:
     pola: [muntah terus, muntah-muntah terus, tidak bisa minum, gak bisa minum, nggak bisa minum,
            tiap minum muntah, tidak kencing seharian, gak pipis seharian, sangat lemas dan haus]
   - nama: BAB hitam/berdarah, muntah darah
-    pola: [bab hitam, bab berdarah, berak darah, feses hitam, tinja hitam, muntah darah, berak hitam]
+    pola: [bab hitam, bab berdarah, berak darah, berak berdarah, feses hitam, tinja hitam, muntah darah, berak hitam]
+  - nama: batuk darah
+    pola: [batuk darah, batuk berdarah, dahak berdarah]
+  - nama: overdosis / keracunan
+    pola: [overdosis, over dosis, kelebihan dosis, kebanyakan minum obat, minum obat kebanyakan, keracunan obat,
+           menelan racun, minum racun]
   - nama: nyeri perut hebat mendadak
     pola: [perut sakit banget mendadak, nyeri perut hebat, sakit perut hebat, perut melilit hebat, perut keras dan sakit]
   - nama: reaksi alergi berat

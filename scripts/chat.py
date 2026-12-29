@@ -36,7 +36,10 @@ hasil = app.invoke({"user_message": input("Ceritakan keluhanmu: ")}, cfg)
 
 while "__interrupt__" in hasil:  # pertanyaan lanjutan (intake) atau pertanyaan keamanan obat
     v = hasil["__interrupt__"][0].value
-    jawab = {k: input(f"{q} ") for k, q in zip(v["kunci"], v["pertanyaan"])}
+    jawab = {}
+    for k, q in zip(v["kunci"], v["pertanyaan"]):
+        contoh = v.get("pilihan", {}).get(k)
+        jawab[k] = input(f"{q} " + (f"(mis. {', '.join(contoh)}; ketik 'tidak ada' bila tidak) " if contoh else ""))
     hasil = app.invoke(Command(resume=jawab), cfg)
 
 print("\n" + hasil["final_report"])

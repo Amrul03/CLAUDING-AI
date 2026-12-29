@@ -1,5 +1,5 @@
 zat_aktif,nama_en,golongan,gejala_target,peringatan_utama,halaman_pedoman
-Parasetamol,acetaminophen,Obat bebas,demam;nyeri,(salin dari pedoman),
-Klorfeniramin maleat (CTM),chlorpheniramine,Obat bebas terbatas (P1),bersin;hidung gatal,(salin dari pedoman),
-Antasida,antacid,(isi dari pedoman),nyeri ulu hati,(salin dari pedoman),
-Oralit,oral rehydration salts,(isi dari pedoman),diare ringan;cegah dehidrasi,(salin dari pedoman),
+Parasetamol,acetaminophen,Obat bebas,demam;nyeri,"Jangan dipakai bila ada gangguan fungsi hati, alergi parasetamol, atau kecanduan alkohol. Jangan digabung dengan obat demam lain karena berisiko overdosis.",33-34
+Klorfeniramin maleat (CTM),chlorpheniramine,Obat bebas terbatas (P1),bersin;hidung gatal,"Menyebabkan kantuk: jangan mengemudi atau menjalankan mesin, dan hindari alkohol atau obat tidur. Hati-hati bila punya glaukoma atau gangguan prostat.",28-29
+Antasida,antacid,(isi dari pedoman),nyeri ulu hati,"Beri jarak dengan obat lain. Tanyakan dokter/apoteker bila ada gangguan ginjal, tukak lambung, hamil, atau menyusui. Ke dokter bila gejala tetap ada setelah 2-3 hari.",40-42
+Oralit,oral rehydration salts,(isi dari pedoman),diare ringan;cegah dehidrasi,"Mengganti cairan, tidak menghentikan diare. Ke dokter bila diare lebih dari dua hari, ada tanda dehidrasi, atau kotoran berdarah.",49-50

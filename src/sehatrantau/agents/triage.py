@@ -9,6 +9,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from sehatrantau.settings import RED_FLAGS_PATH
+from sehatrantau.teks import ada_frasa, normalisasi
 
 
 @lru_cache
@@ -17,12 +18,12 @@ def load_red_flags() -> dict:
 
 
 def cek_aturan(teks: str) -> list[str]:
-    t = teks.lower()
+    t = normalisasi(teks)
     hasil = []
     for rf in load_red_flags()["tanda_bahaya"]:
-        kena = any(p.lower() in t for p in rf.get("pola", []))
+        kena = any(ada_frasa(t, p) for p in rf.get("pola", []))
         if not kena and rf.get("semua"):
-            kena = all(any(s.lower() in t for s in grup) for grup in rf["semua"])
+            kena = all(any(ada_frasa(t, s) for s in grup) for grup in rf["semua"])
         if kena:
             hasil.append(rf["nama"])
     return hasil
@@ -43,8 +44,9 @@ CERITA: {teks}"""
 
 
 def run(state):
-    teks = state.get("user_message", "") + " " + " ".join(map(str, (state.get("user_answers") or {}).values()))
-    teks += " " + " ".join(state.get("free_symptoms", []))
+    # dipisah baris, supaya negasi di akhir satu bagian tidak mengenai bagian berikutnya
+    teks = "\n".join([state.get("user_message", ""), *map(str, (state.get("user_answers") or {}).values()),
+                      *state.get("free_symptoms", [])])
     flags = cek_aturan(teks)
     nama_valid = [rf["nama"] for rf in load_red_flags()["tanda_bahaya"]]
     try:

@@ -1,18 +1,40 @@
 """Akses LLM, embedding, dan retriever. Semua dimuat lazy agar graf bisa
 di-import (mis. oleh LangGraph Studio) walau model/vector store belum ada."""
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 
 from sehatrantau import settings  # noqa: F401  (memuat .env)
 from sehatrantau.settings import VECTORSTORE_DIR
 
 
+TANPA_LLM: ContextVar[bool] = ContextVar("tanpa_llm", default=False)
+
+
+@contextmanager
+def tanpa_llm(aktif: bool = True):
+    """Selama blok ini get_llm() menolak, jadi tiap agen memakai aturannya sendiri. Hanya berlaku untuk graf yang
+    dijalankan di dalamnya: konsultasi lain yang sedang berjalan tetap memakai LLM."""
+    tanda = TANPA_LLM.set(aktif)
+    try:
+        yield
+    finally:
+        TANPA_LLM.reset(tanda)
+
+
 @lru_cache
+def _router():
+    from sehatrantau.llm_router import LLMRouter
+    return LLMRouter()
+
+
 def get_llm():
     """LLM dengan routing multi API key + fallback antar-provider (lihat llm_router.py).
     Dipakai agen seperti chat model biasa: .invoke(...) dan .with_structured_output(...).invoke(...)."""
-    from sehatrantau.llm_router import LLMRouter
-    return LLMRouter()
+    if TANPA_LLM.get():
+        raise RuntimeError("LLM sengaja dimatikan untuk simulasi")
+    return _router()
 
 
 class _E5Embeddings:
